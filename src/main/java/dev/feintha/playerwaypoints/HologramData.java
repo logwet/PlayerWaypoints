@@ -5,10 +5,10 @@ import eu.pb4.polymer.virtualentity.api.elements.DisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.MarkerElement;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import eu.pb4.polymer.virtualentity.api.tracker.EntityTrackedData;
-import net.minecraft.entity.decoration.DisplayEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Display;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 
 import java.time.Instant;
@@ -29,11 +29,11 @@ public abstract class HologramData<T, E extends AbstractElement> {
     public void setData(T data) { this.data = data; }
 
     public abstract void updateElement();
-    public Vec3d getPosition(Vec3d origin, int line) {
-        return origin.offset(Direction.UP, (line * 0.25f));
+    public Vec3 getPosition(Vec3 origin, int line) {
+        return origin.relative(Direction.UP, (line * 0.25f));
     }
     public static abstract class DisplayHologramData<T, E extends DisplayElement> extends HologramData<T, E>{
-        public DisplayEntity.BillboardMode billboardMode = DisplayEntity.BillboardMode.VERTICAL;
+        public Display.BillboardConstraints billboardMode = Display.BillboardConstraints.VERTICAL;
         public float shadowRadius = 0;
         public float shadowStrength = 1;
         DisplayHologramData(T data) {
@@ -47,11 +47,11 @@ public abstract class HologramData<T, E extends AbstractElement> {
             element.setShadowStrength(shadowStrength);
         }
     }
-    public static class TextDisplayHologramData extends DisplayHologramData<Text, TextDisplayElement> {
-        TextDisplayHologramData(Text data) { super(data==null?Text.empty():data); }
+    public static class TextDisplayHologramData extends DisplayHologramData<Component, TextDisplayElement> {
+        TextDisplayHologramData(Component data) { super(data==null? Component.empty():data); }
         public boolean seeThrough;
         public int backgroundColor = 1073741824; // 0,0,0,0.25
-        public DisplayEntity.TextDisplayEntity.TextAlignment textAlignment = DisplayEntity.TextDisplayEntity.TextAlignment.CENTER;
+        public Display.TextDisplay.Align textAlignment = Display.TextDisplay.Align.CENTER;
         public boolean shadow;
         public int lineWidth = Integer.MAX_VALUE;
         @Override
@@ -70,8 +70,8 @@ public abstract class HologramData<T, E extends AbstractElement> {
             element.setSeeThrough(seeThrough);
         }
     }
-    public static class MarkerHologramData extends HologramData<Text, MarkerElement> {
-        MarkerHologramData(Text data) { super(data); }
+    public static class MarkerHologramData extends HologramData<Component, MarkerElement> {
+        MarkerHologramData(Component data) { super(data); }
 
         @Override
         public MarkerElement createElement() {
@@ -83,8 +83,8 @@ public abstract class HologramData<T, E extends AbstractElement> {
         }
 
         @Override
-        public Vec3d getPosition(Vec3d origin, int line) {
-            return super.getPosition(origin, line).offset(Direction.DOWN, 0.25f);
+        public Vec3 getPosition(Vec3 origin, int line) {
+            return super.getPosition(origin, line).relative(Direction.DOWN, 0.25f);
         }
 
         @Override

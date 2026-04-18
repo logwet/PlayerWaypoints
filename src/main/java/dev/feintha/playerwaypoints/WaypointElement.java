@@ -3,17 +3,20 @@ package dev.feintha.playerwaypoints;
 import com.google.common.collect.ImmutableSet;
 import eu.pb4.polymer.virtualentity.api.elements.*;
 import it.unimi.dsi.fastutil.ints.IntList;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.WaypointS2CPacket;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.StringIdentifiable;
-import net.minecraft.util.math.*;
-import net.minecraft.world.waypoint.*;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.waypoints.Waypoint;
+import net.minecraft.world.waypoints.WaypointStyleAsset;
+import net.minecraft.world.waypoints.WaypointStyleAssets;
 import org.jetbrains.annotations.NotNull;
 
 import java.sql.Array;
@@ -22,38 +25,38 @@ import java.util.List;
 import java.util.function.Consumer;
 
 
-public class WaypointElement extends AbstractElement implements StringIdentifiable {
+public class WaypointElement extends AbstractElement implements StringRepresentable {
 
-    public WaypointElement(@NotNull ServerWorld world, Identifier id) {
+    public WaypointElement(@NotNull ServerLevel world, ResourceLocation id) {
         super();
         this.serverWorld = world;
         this.identifier = id;
-        lastSyncedPos = Vec3d.ZERO;
+        lastSyncedPos = Vec3.ZERO;
     }
     UUID uuid = UUID.randomUUID();
-    Identifier identifier;
-    Set<ServerPlayerEntity> observers = new HashSet<>();
+    ResourceLocation identifier;
+    Set<ServerPlayer> observers = new HashSet<>();
 
-    public Set<ServerPlayerEntity> getObservers() {
+    public Set<ServerPlayer> getObservers() {
         return ImmutableSet.copyOf(observers);
     }
 
     double maxDistance = 6e7;
-    public Identifier getWaypointId() {
+    public ResourceLocation getWaypointId() {
         return identifier;
     }
-    ServerWorld serverWorld;
+    ServerLevel serverWorld;
 
-    public ServerWorld getWorld() {
+    public ServerLevel getWorld() {
         return serverWorld;
     }
-    RegistryKey<WaypointStyle> waypointStyle=WaypointStyles.BOWTIE;
+    ResourceKey<WaypointStyleAsset> waypointStyle= WaypointStyleAssets.BOWTIE;
     int color = 0xffdb7991;
-    Vec3d waypointPos = Vec3d.ZERO;
+    Vec3 waypointPos = Vec3.ZERO;
 
     ArrayList<HologramData<?, ?>> hologramDataList = new ArrayList<>();
     ArrayList<HologramData<?, ?>> hologram_titles_last = new ArrayList<>();
-    public void setHologram(List<Text> hologram) {
+    public void setHologram(List<Component> hologram) {
         stopWatchingHolograms();
         this.hologramDataList = new ArrayList<>(hologram.stream().map(HologramData.MarkerHologramData::new).toList());
         startWatchingHolograms();
@@ -63,20 +66,20 @@ public class WaypointElement extends AbstractElement implements StringIdentifiab
         this.hologramDataList = new ArrayList<>(List.of(hologramData));
         startWatchingHolograms();
     }
-    public Vec3d getHologramElementPosition(Vec3d origin, int line, HologramData<?,?> data) {
+    public Vec3 getHologramElementPosition(Vec3 origin, int line, HologramData<?,?> data) {
         return data.getPosition(origin, line);
     }
     public void startWatchingHolograms() {
         for (HologramData<?, ?> d : hologramDataList) {
             observers.forEach(player -> {
-                d.element.startWatching(player, player.networkHandler::sendPacket);
+                d.element.startWatching(player, player.connection::send);
             });
         }
     }
     public void stopWatchingHolograms() {
         for (HologramData<?, ?> d : hologramDataList) {
             observers.forEach(player -> {
-                d.element.stopWatching(player, player.networkHandler::sendPacket);
+                d.element.stopWatching(player, player.connection::send);
             });
         }
     }
@@ -100,21 +103,21 @@ public class WaypointElement extends AbstractElement implements StringIdentifiab
         hologramDataList = new ArrayList<>();
     }
     @Override
-    public Vec3d getCurrentPos() {
+    public Vec3 getCurrentPos() {
         return waypointPos;
     }
     void sendUpdate() {
         assert getHolder() != null;
         observers.forEach(spe -> {
-            spe.networkHandler.sendPacket(WaypointS2CPacket.untrack(uuid));
+            spe.connection.send(ClientboundTrackedWaypointPacket.removeWaypoint(uuid));
             if (shouldTransmit(spe)) {
-                spe.networkHandler.sendPacket(WaypointS2CPacket.trackAzimuth(this.uuid, getConfig(spe), getAzimuth(spe)));
+                spe.connection.send(ClientboundTrackedWaypointPacket.addWaypointAzimuth(this.uuid, getConfig(spe), getAzimuth(spe)));
             }
         });
 
         updateHologram();
     }
-    public void setPosition(Vec3d waypointPos) {
+    public void setPosition(Vec3 waypointPos) {
         this.waypointPos = waypointPos;
     }
 
@@ -124,52 +127,52 @@ public class WaypointElement extends AbstractElement implements StringIdentifiab
     }
 
     @Override
-    public void setOffset(Vec3d offset) {
+    public void setOffset(Vec3 offset) {
         setPosition(offset);
     }
-    public Vec3d getPosition() {
+    public Vec3 getPosition() {
         return waypointPos;
     }
 
-    public RegistryKey<WaypointStyle> getWaypointStyle() { return waypointStyle; }
-    public void setWaypointStyle(RegistryKey<WaypointStyle> waypointStyle) { this.waypointStyle = waypointStyle; }
+    public ResourceKey<WaypointStyleAsset> getWaypointStyle() { return waypointStyle; }
+    public void setWaypointStyle(ResourceKey<WaypointStyleAsset> waypointStyle) { this.waypointStyle = waypointStyle; }
 
     public void setWaypointColor(int color) { this.color = color; }
     public int getWaypointColor() { return color; }
 
-    public Waypoint.Config getConfig(ServerPlayerEntity player) {
-        var c = new Waypoint.Config();
+    public Waypoint.Icon getConfig(ServerPlayer player) {
+        var c = new Waypoint.Icon();
         c.color = Optional.of(this.color);
-        c.style = waypointStyle == null ? WaypointStyles.BOWTIE : waypointStyle;
+        c.style = waypointStyle == null ? WaypointStyleAssets.BOWTIE : waypointStyle;
         return c;
     }
     public void setWaypointTransmitRange(double range) {
         this.maxDistance = range;
     }
-    public boolean isPlayerInRange(ServerPlayerEntity player) {
-        return player.squaredDistanceTo(getCurrentPos()) <= maxDistance * maxDistance;
+    public boolean isPlayerInRange(ServerPlayer player) {
+        return player.distanceToSqr(getCurrentPos()) <= maxDistance * maxDistance;
     }
-    public boolean shouldTransmit(ServerPlayerEntity player) {
+    public boolean shouldTransmit(ServerPlayer player) {
         return true;
     }
     @Override
-    public void startWatching(ServerPlayerEntity player, Consumer<Packet<ClientPlayPacketListener>> packetConsumer) {
+    public void startWatching(ServerPlayer player, Consumer<Packet<ClientGamePacketListener>> packetConsumer) {
         observers.add(player);
         if (shouldTransmit(player)) {
-            packetConsumer.accept(WaypointS2CPacket.trackAzimuth(this.uuid, getConfig(player), getAzimuth(player)));
+            packetConsumer.accept(ClientboundTrackedWaypointPacket.addWaypointAzimuth(this.uuid, getConfig(player), getAzimuth(player)));
         }
 
         for (HologramData<?, ?> hologramElement : hologramDataList) {
             hologramElement.element.startWatching(player,packetConsumer);
         }
     }
-    public float getAzimuth(ServerPlayerEntity player) {
-        Vec3d vec3d = player.getPos().subtract(getPosition()).rotateYClockwise();
-        return (float) MathHelper.atan2(vec3d.getZ(), vec3d.getX());
+    public float getAzimuth(ServerPlayer player) {
+        Vec3 vec3d = player.position().subtract(getPosition()).rotateClockwise90();
+        return (float) Mth.atan2(vec3d.z(), vec3d.x());
     }
     @Override
-    public void stopWatching(ServerPlayerEntity player, Consumer<Packet<ClientPlayPacketListener>> packetConsumer) {
-        packetConsumer.accept(WaypointS2CPacket.untrack(this.getUuid()));
+    public void stopWatching(ServerPlayer player, Consumer<Packet<ClientGamePacketListener>> packetConsumer) {
+        packetConsumer.accept(ClientboundTrackedWaypointPacket.removeWaypoint(this.getUuid()));
         observers.remove(player);
 
         for (HologramData<?, ?> hologramElement : hologramDataList) {
@@ -182,7 +185,7 @@ public class WaypointElement extends AbstractElement implements StringIdentifiab
     }
 
     @Override
-    public void notifyMove(Vec3d oldPos, Vec3d currentPos, Vec3d delta) {
+    public void notifyMove(Vec3 oldPos, Vec3 currentPos, Vec3 delta) {
 
     }
 
@@ -201,13 +204,13 @@ public class WaypointElement extends AbstractElement implements StringIdentifiab
     }
 
     @Override
-    public String asString() {
+    public String getSerializedName() {
         return this.getUuid().toString();
     }
-    public double getDistanceTo(ServerPlayerEntity player) {
-        return player.getPos().distanceTo(getCurrentPos());
+    public double getDistanceTo(ServerPlayer player) {
+        return player.position().distanceTo(getCurrentPos());
     }
-    public double getSquaredDistanceTo(ServerPlayerEntity player) {
-        return player.getPos().squaredDistanceTo(getCurrentPos());
+    public double getSquaredDistanceTo(ServerPlayer player) {
+        return player.position().distanceToSqr(getCurrentPos());
     }
 }
