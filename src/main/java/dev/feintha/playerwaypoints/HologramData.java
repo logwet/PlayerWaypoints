@@ -4,7 +4,6 @@ import eu.pb4.polymer.virtualentity.api.elements.AbstractElement;
 import eu.pb4.polymer.virtualentity.api.elements.DisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.MarkerElement;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
-import eu.pb4.polymer.virtualentity.api.tracker.EntityTrackedData;
 import net.minecraft.world.entity.Display;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
@@ -76,8 +75,8 @@ public abstract class HologramData<T, E extends AbstractElement> {
         @Override
         public MarkerElement createElement() {
             element = new MarkerElement();
-            element.getDataTracker().set(EntityTrackedData.CUSTOM_NAME, Optional.ofNullable(data));
-            element.getDataTracker().set(EntityTrackedData.NAME_VISIBLE, true);
+            element.setCustomName(data);
+            element.setCustomNameVisible(true);
             element.setInvisible(true);
             return element;
         }
@@ -89,8 +88,8 @@ public abstract class HologramData<T, E extends AbstractElement> {
 
         @Override
         public void updateElement() {
-            element.getDataTracker().set(EntityTrackedData.CUSTOM_NAME, Optional.ofNullable(data));
-            element.getDataTracker().set(EntityTrackedData.NAME_VISIBLE, true);
+            element.setCustomName(data);
+            element.setCustomNameVisible(true);
             element.setInvisible(true);
 
         }

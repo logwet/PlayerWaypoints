@@ -7,15 +7,15 @@ import eu.pb4.polymer.virtualentity.api.attachment.ManualAttachment;
 import eu.pb4.polymer.virtualentity.api.elements.VirtualElement;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Display;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,13 +23,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Tuple;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.waypoints.WaypointStyleAsset;
 import net.minecraft.world.waypoints.WaypointStyleAssets;
@@ -48,8 +48,8 @@ public class SVPlayerWaypoints implements ModInitializer {
     public static HashMap<Level, Set<WaypointElement>> GlobalWaypoints = new HashMap<>();
     public static HashMap<ServerGamePacketListenerImpl, HashMap<Level, Tuple<ElementHolder, Set<WaypointElement>>>> PlayerWaypoints = new HashMap<>();
 
-    public static final GameRules.Key<GameRules.BooleanValue> SEND_LOCATOR_BAR_UPDATES_FROM_PLAYERS_GAMERULE =
-            GameRuleRegistry.register("emitLocatorBarLocationAtPlayer", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(false));
+    public static final GameRule<Boolean> SEND_LOCATOR_BAR_UPDATES_FROM_PLAYERS_GAMERULE = GameRuleBuilder.forBoolean(true).buildAndRegister(Identifier.fromNamespaceAndPath("playerwaypoints", "emit_locator_bar_location_at_player"));
+
     public static ElementHolder _sEH = new ElementHolder();
     public static HashMap<Level, ManualAttachment> _waMap = new HashMap<>();
     public static Vec3 ORIGIN_GETTER() {return Vec3.ZERO;}
@@ -100,9 +100,9 @@ public class SVPlayerWaypoints implements ModInitializer {
 
         // TODO: ensure this is removed once the wwp command is finished!
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) CommandRegistrationCallback.EVENT.register(AbstractCommandRegistrar::registerAll);
-        ServerWorldEvents.LOAD.register((minecraftServer, serverWorld) -> {
+        ServerLevelEvents.LOAD.register((minecraftServer, serverWorld) -> {
             if (CONFIG.addNorthWaypointEnabled()) {
-                var e = PlayerWaypointManager.addGlobalWaypoint(serverWorld, new WaypointElement(serverWorld, ResourceLocation.parse("north")) {
+                var e = PlayerWaypointManager.addGlobalWaypoint(serverWorld, new WaypointElement(serverWorld, Identifier.parse("north")) {
                     @Override
                     public float getAzimuth(ServerPlayer player) {
                         return 180 * Mth.DEG_TO_RAD;
@@ -112,7 +112,7 @@ public class SVPlayerWaypoints implements ModInitializer {
                 e.setWaypointStyle(WaypointStyleAssets.createId("north"));
             }
         });
-        ServerWorldEvents.UNLOAD.register((minecraftServer, serverWorld) -> {
+        ServerLevelEvents.UNLOAD.register((minecraftServer, serverWorld) -> {
         });
         ServerPlayerEvents.JOIN.register(serverPlayerEntity -> {
             _sEH.startWatching(serverPlayerEntity.connection);
@@ -122,7 +122,7 @@ public class SVPlayerWaypoints implements ModInitializer {
             PlayerWaypointManager.consumeGlobalWaypoints(serverPlayerEntity.level(), waypointElements -> waypointElements.forEach(waypointElement -> waypointElement.startWatching(serverPlayerEntity, serverPlayerEntity.connection::send)));
             PlayerWaypointManager.consumePlayerWaypoints(serverPlayerEntity, serverPlayerEntity.level(), waypointElements -> waypointElements.forEach(waypointElement -> waypointElement.startWatching(serverPlayerEntity, serverPlayerEntity.connection::send)));
         });
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((serverPlayerEntity, old_world, new_world) -> {
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((serverPlayerEntity, old_world, new_world) -> {
             // remove old waypoints
             PlayerWaypointManager.consumeGlobalWaypoints(old_world, waypointElements -> waypointElements.forEach(waypointElement -> waypointElement.stopWatching(serverPlayerEntity, serverPlayerEntity.connection::send)));
             PlayerWaypointManager.consumePlayerWaypoints(serverPlayerEntity, old_world, waypointElements -> waypointElements.forEach(waypointElement -> waypointElement.stopWatching(serverPlayerEntity, serverPlayerEntity.connection::send)));

@@ -24,7 +24,7 @@ import net.minecraft.client.resources.server.DownloadedPackSource;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.HexColorArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.resources.ResourceKey;
@@ -34,7 +34,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.waypoints.WaypointStyleAsset;
@@ -50,7 +50,7 @@ public class WorldWaypointCommand extends AbstractCommandRegistrar {
             ResourceKey<WaypointStyleAsset> style = WaypointStyleAssets.DEFAULT;
             ServerLevel world = DimensionArgument.getDimension(context, "world");
             Vec3 pos = Vec3Argument.getVec3(context, "pos");
-            ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+            Identifier id = IdentifierArgument.getId(context, "id");
             double range = 6e7;
             try {
                 color = HexColorArgument.getHexColor(context, "color");
@@ -77,19 +77,19 @@ public class WorldWaypointCommand extends AbstractCommandRegistrar {
         }
         return 0;
     }
-    public static class WaypointStyleArgumentType implements ArgumentType<ResourceLocation> {
+    public static class WaypointStyleArgumentType implements ArgumentType<Identifier> {
 
 
-        public static ResourceLocationArgument identifier() {
-            return new ResourceLocationArgument();
+        public static IdentifierArgument identifier() {
+            return new IdentifierArgument();
         }
 
-        public static ResourceLocation getIdentifier(CommandContext<CommandSourceStack> context, String name) {
-            return (ResourceLocation)context.getArgument(name, ResourceLocation.class);
+        public static Identifier getIdentifier(CommandContext<CommandSourceStack> context, String name) {
+            return (Identifier)context.getArgument(name, Identifier.class);
         }
 
-        public ResourceLocation parse(StringReader stringReader) throws CommandSyntaxException {
-            return ResourceLocation.read(stringReader);
+        public Identifier parse(StringReader stringReader) throws CommandSyntaxException {
+            return Identifier.read(stringReader);
         }
 
         @Override
@@ -101,7 +101,7 @@ public class WorldWaypointCommand extends AbstractCommandRegistrar {
     }
     static LiteralArgumentBuilder<CommandSourceStack> cmd_Create() {
         return Commands.literal("create")
-                .then(Commands.argument("id", ResourceLocationArgument.id())
+                .then(Commands.argument("id", IdentifierArgument.id())
                     .then(Commands.argument("world", DimensionArgument.dimension())
                         // global waypoint
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())

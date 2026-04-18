@@ -1,6 +1,8 @@
 package dev.feintha.playerwaypoints.mixin;
 
 import dev.feintha.playerwaypoints.compat.polymer_rp.DefaultRPBuilderInstance;
+import eu.pb4.polymer.resourcepack.api.OutputGenerator;
+import eu.pb4.polymer.resourcepack.api.ResourcePackStatusConsumer;
 import eu.pb4.polymer.resourcepack.impl.generation.DefaultRPBuilder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -15,7 +17,7 @@ import java.nio.file.Path;
 @Mixin(value = DefaultRPBuilder.class, remap = false)
 public class DefaultRPBuilderMixin {
     @Inject(method = "<init>", at=@At("TAIL"))
-    void initMixin(Path outputPath, CallbackInfo ci){
+    void initMixin(OutputGenerator generator, ResourcePackStatusConsumer status, CallbackInfo ci){
         DefaultRPBuilderInstance.LAST = (DefaultRPBuilder) (Object)this;
     }
 }

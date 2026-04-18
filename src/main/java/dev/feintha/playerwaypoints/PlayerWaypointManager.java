@@ -3,7 +3,7 @@ package dev.feintha.playerwaypoints;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
@@ -31,7 +31,7 @@ import static dev.feintha.playerwaypoints.SVPlayerWaypoints.*;
 public class PlayerWaypointManager {
 
 
-    public static @Nullable WaypointElement getWaypoint(Level world, ResourceLocation waypoint_id) {
+    public static @Nullable WaypointElement getWaypoint(Level world, Identifier waypoint_id) {
         return GlobalWaypoints.get(world).stream().filter(waypointElement -> waypointElement.getWaypointId() == waypoint_id).findFirst().orElse(null);
     }
 
@@ -54,7 +54,7 @@ public class PlayerWaypointManager {
         GlobalWaypoints.put(world, s);
     }
     /// Adds a waypoint to all players in a world.
-    public static WaypointElement addGlobalWaypoint(ServerLevel world, Vec3 pos, ResourceLocation id) {
+    public static WaypointElement addGlobalWaypoint(ServerLevel world, Vec3 pos, Identifier id) {
         var e = new WaypointElement(world, id);
         e.setPosition(pos);
         return addGlobalWaypoint(world, e);
@@ -84,7 +84,7 @@ public class PlayerWaypointManager {
         });
         return waypointElement;
     }
-    public static WaypointElement addPlayerWaypoint(ServerPlayer player, ServerLevel world, Vec3 waypointPos, ResourceLocation id){
+    public static WaypointElement addPlayerWaypoint(ServerPlayer player, ServerLevel world, Vec3 waypointPos, Identifier id){
         var e = new WaypointElement(world, id);
         e.setPosition(waypointPos);
         return addPlayerWaypoint(player, world, e);

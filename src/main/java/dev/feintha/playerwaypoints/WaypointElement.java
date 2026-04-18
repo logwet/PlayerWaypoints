@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.Vec3;
@@ -27,14 +27,14 @@ import java.util.function.Consumer;
 
 public class WaypointElement extends AbstractElement implements StringRepresentable {
 
-    public WaypointElement(@NotNull ServerLevel world, ResourceLocation id) {
+    public WaypointElement(@NotNull ServerLevel world, Identifier id) {
         super();
         this.serverWorld = world;
         this.identifier = id;
         lastSyncedPos = Vec3.ZERO;
     }
     UUID uuid = UUID.randomUUID();
-    ResourceLocation identifier;
+    Identifier identifier;
     Set<ServerPlayer> observers = new HashSet<>();
 
     public Set<ServerPlayer> getObservers() {
@@ -42,7 +42,7 @@ public class WaypointElement extends AbstractElement implements StringRepresenta
     }
 
     double maxDistance = 6e7;
-    public ResourceLocation getWaypointId() {
+    public Identifier getWaypointId() {
         return identifier;
     }
     ServerLevel serverWorld;

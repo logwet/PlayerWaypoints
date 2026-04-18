@@ -14,7 +14,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,7 +37,7 @@ public abstract class PlayerEntityMixin extends Player {
     @Override
     public double getAttributeBaseValue(Holder<Attribute> attribute) {
         if (attribute == Attributes.WAYPOINT_TRANSMIT_RANGE) {
-            if (!level().getGameRules().getBoolean(SVPlayerWaypoints.SEND_LOCATOR_BAR_UPDATES_FROM_PLAYERS_GAMERULE)) {
+            if (!level().getGameRules().get(SVPlayerWaypoints.SEND_LOCATOR_BAR_UPDATES_FROM_PLAYERS_GAMERULE)) {
                 return -1;
             }
         }
